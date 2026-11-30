@@ -1,294 +1,34 @@
 (() => {
   "use strict";
-
-  const memories = Array.isArray(window.LIRIOS_MEMORIES) ? window.LIRIOS_MEMORIES : [];
-  const root = document.getElementById("galeria");
-  if (!root || !memories.length) return;
-
-  const track = document.getElementById("galeriaFaixa");
-  const viewport = document.getElementById("galeriaViewport");
-  const dotsHost = document.getElementById("galeriaPontos");
-  const prevButton = document.getElementById("galeriaAnterior");
-  const nextButton = document.getElementById("galeriaProxima");
-  const expandButton = document.getElementById("galeriaAmpliar");
-  const liveRegion = document.getElementById("galeriaViva");
-  const note = document.getElementById("galeriaNota");
-
-  const dialog = document.getElementById("memoriaDialog");
-  const dialogFrame = document.getElementById("memoriaMoldura");
-  const dialogCaption = document.getElementById("memoriaDialogLegenda");
-  const dialogAlt = document.getElementById("memoriaDialogAlt");
-  const dialogClose = document.getElementById("memoriaFechar");
-  const dialogPrev = document.getElementById("memoriaAnterior");
-  const dialogNext = document.getElementById("memoriaProxima");
-
-  if (!track || !viewport || !dotsHost) return;
-
-  const state = { index: 0, cards: [], dots: [] };
-  const MARK = "assets/images/memory-mark.svg";
-
-  function element(tag, className, text) {
-    const node = document.createElement(tag);
-    if (className) node.className = className;
-    if (typeof text === "string") node.textContent = text;
-    return node;
-  }
-
-  function placeholder() {
-    const wrap = element("div", "memory-card__placeholder");
-    wrap.setAttribute("aria-hidden", "true");
-    const mark = element("img");
-    mark.src = MARK;
-    mark.alt = "";
-    wrap.appendChild(mark);
-    wrap.appendChild(element("p", "", "Fotografia original pendente"));
-    return wrap;
-  }
-
-  function buildCards() {
-    const fragment = document.createDocumentFragment();
-
-    memories.forEach((memory, index) => {
-      const card = element("article", "memory-card");
-      card.dataset.index = String(index);
-      card.setAttribute("aria-label", `Memória: ${memory.caption}`);
-
-      const frame = element("div", "memory-card__frame");
-      const image = element("img", "memory-card__image");
-      image.loading = "lazy";
-      image.decoding = "async";
-      image.draggable = false;
-      frame.appendChild(image);
-      frame.appendChild(placeholder());
-
-      card.appendChild(frame);
-      card.appendChild(element("p", "memory-card__caption", memory.caption));
-      fragment.appendChild(card);
-      state.cards.push(card);
-    });
-
-    track.appendChild(fragment);
-  }
-
-  // Manifesto local: evita requisições 404 quando as fotos ainda não foram adicionadas.
-  function loadManifest() {
-    if (typeof fetch !== "function") return Promise.resolve(new Set());
-
-    return fetch("assets/data/galeria-manifest.json", { cache: "no-cache" })
-      .then((response) => {
-        if (!response.ok) return new Set();
-        return response.json();
-      })
-      .then((data) => {
-        const files = data && Array.isArray(data.fotos) ? data.fotos : [];
-        return new Set(files.filter((file) => typeof file === "string"));
-      })
-      .catch(() => new Set());
-  }
-
-  function resolveImages() {
-    return loadManifest().then((availableFiles) => {
-      return memories.map((memory, index) => {
-        const fileName = memory.src.split("/").pop();
-        const available = availableFiles.has(fileName);
-        const card = state.cards[index];
-        if (!card) return false;
-
-        if (available) {
-          const image = card.querySelector(".memory-card__image");
-          if (image) {
-            image.src = memory.src;
-            image.alt = memory.alt || memory.caption;
-          }
-          card.classList.add("has-image");
-        } else {
-          const image = card.querySelector(".memory-card__image");
-          if (image) image.remove();
-          card.classList.add("is-missing");
-        }
-
-        return available;
-      });
-    });
-  }
-
-  function buildDots() {
-    const fragment = document.createDocumentFragment();
-
-    memories.forEach((memory, index) => {
-      const dot = element("button", "gallery__dot");
-      dot.type = "button";
-      dot.setAttribute("aria-label", `Ver memória: ${memory.caption}`);
-      dot.setAttribute("aria-pressed", "false");
-      dot.title = memory.label || memory.caption;
-      dot.addEventListener("click", () => goTo(index));
-      fragment.appendChild(dot);
-      state.dots.push(dot);
-    });
-
-    dotsHost.appendChild(fragment);
-  }
-
-  function stepSize() {
-    if (state.cards.length < 2) return state.cards[0] ? state.cards[0].offsetWidth : 0;
-    return Math.abs(state.cards[1].offsetLeft - state.cards[0].offsetLeft);
-  }
-
-  function applyPosition(animate = true) {
-    if (!animate) {
-      track.style.transition = "none";
-      window.requestAnimationFrame(() => { track.style.transition = ""; });
-    }
-    const offset = stepSize() * state.index;
-    track.style.transform = `translate3d(${-offset}px, 0, 0)`;
-  }
-
-  function updateControls() {
-    state.dots.forEach((dot, index) => {
-      dot.setAttribute("aria-pressed", index === state.index ? "true" : "false");
-    });
-
-    if (prevButton) prevButton.disabled = state.index === 0;
-    if (nextButton) nextButton.disabled = state.index === memories.length - 1;
-
-    if (liveRegion) {
-      const current = memories[state.index];
-      liveRegion.textContent = `Memória atual: ${current ? current.caption : ""}`;
-    }
-  }
-
-  function goTo(index, animate = true) {
-    const bounded = Math.min(memories.length - 1, Math.max(0, index));
-    state.index = bounded;
-    applyPosition(animate);
-    updateControls();
-  }
-
-  function renderDialog(index) {
-    if (!dialogFrame || !dialogCaption || !dialogAlt) return;
-    const memory = memories[index];
-    if (!memory) return;
-
-    dialogFrame.replaceChildren();
-    const card = state.cards[index];
-    const hasImage = card && card.classList.contains("has-image");
-
-    if (hasImage) {
-      const image = element("img");
-      image.src = memory.src;
-      image.alt = memory.alt || memory.caption;
-      image.decoding = "async";
-      dialogFrame.appendChild(image);
-    } else {
-      const framePlaceholder = placeholder();
-      framePlaceholder.classList.remove("memory-card__placeholder");
-      framePlaceholder.classList.add("memory-dialog__placeholder");
-      framePlaceholder.removeAttribute("aria-hidden");
-      dialogFrame.appendChild(framePlaceholder);
-    }
-
-    dialogCaption.textContent = memory.caption;
-    dialogAlt.textContent = memory.alt || "";
-
-    if (dialogPrev) dialogPrev.disabled = index === 0;
-    if (dialogNext) dialogNext.disabled = index === memories.length - 1;
-  }
-
-  function openMemory(index) {
-    renderDialog(index);
-    const helper = window.LIRIOS_DIALOG;
-    if (helper && dialog) helper.openDialog(dialog, expandButton);
-    else if (dialog && typeof dialog.showModal === "function") dialog.showModal();
-  }
-
-  /* ---------- Ligação dos controles ---------- */
-  if (prevButton) prevButton.addEventListener("click", () => goTo(state.index - 1));
-  if (nextButton) nextButton.addEventListener("click", () => goTo(state.index + 1));
-  if (expandButton) expandButton.addEventListener("click", () => openMemory(state.index));
-
-  viewport.addEventListener("keydown", (event) => {
-    if (event.key === "ArrowRight") { event.preventDefault(); goTo(state.index + 1); }
-    if (event.key === "ArrowLeft") { event.preventDefault(); goTo(state.index - 1); }
-    if (event.key === "Home") { event.preventDefault(); goTo(0); }
-    if (event.key === "End") { event.preventDefault(); goTo(memories.length - 1); }
-  });
-
-  let pointerStart = null;
-  viewport.addEventListener("pointerdown", (event) => {
-    if (event.button !== 0) return;
-    pointerStart = { x: event.clientX, y: event.clientY };
-  });
-
-  viewport.addEventListener("pointerup", (event) => {
-    if (!pointerStart) return;
-    const dx = event.clientX - pointerStart.x;
-    const dy = event.clientY - pointerStart.y;
-    pointerStart = null;
-    if (Math.abs(dx) < 48 || Math.abs(dx) < Math.abs(dy) * 1.2) return;
-    goTo(state.index + (dx < 0 ? 1 : -1));
-  });
-
-  viewport.addEventListener("pointercancel", () => { pointerStart = null; });
-
-  if (dialog) {
-    if (dialogClose) dialogClose.addEventListener("click", () => {
-      const helper = window.LIRIOS_DIALOG;
-      if (helper) helper.closeDialog(dialog);
-      else dialog.close();
-    });
-
-    dialog.addEventListener("click", (event) => {
-      if (event.target === dialog) {
-        const helper = window.LIRIOS_DIALOG;
-        if (helper) helper.closeDialog(dialog);
-        else dialog.close();
-      }
-    });
-
-    dialog.addEventListener("close", () => {
-      if (expandButton) expandButton.focus();
-    });
-
-    dialog.addEventListener("keydown", (event) => {
-      if (event.key === "ArrowRight" && dialogNext && !dialogNext.disabled) {
-        event.preventDefault();
-        goTo(state.index + 1);
-        renderDialog(state.index);
-      }
-      if (event.key === "ArrowLeft" && dialogPrev && !dialogPrev.disabled) {
-        event.preventDefault();
-        goTo(state.index - 1);
-        renderDialog(state.index);
-      }
-    });
-
-    if (dialogPrev) dialogPrev.addEventListener("click", () => {
-      goTo(state.index - 1);
-      renderDialog(state.index);
-    });
-
-    if (dialogNext) dialogNext.addEventListener("click", () => {
-      goTo(state.index + 1);
-      renderDialog(state.index);
-    });
-  }
-
-  window.addEventListener("resize", () => applyPosition(false), { passive: true });
-
-  /* ---------- Inicialização ---------- */
-  buildCards();
-  buildDots();
-  root.dataset.state = "loading";
-  goTo(0, false);
-
-  resolveImages().then((results) => {
-    const missing = results.filter((available) => !available).length;
-    root.dataset.state = "ready";
-    applyPosition(false);
-
-    if (missing && note) {
-      note.textContent = "As fotografias originais aparecem aqui assim que seus arquivos forem adicionados à pasta da galeria.";
-      note.hidden = false;
-    }
-  });
+  const memories=Array.isArray(window.LIRIOS_MEMORIES)?window.LIRIOS_MEMORIES:[];
+  const $=id=>document.getElementById(id), root=$("galeria");
+  if(!root||!memories.length)return;
+  const track=$("galeriaFaixa"),viewport=$("galeriaViewport"),dotsHost=$("galeriaPontos"),prev=$("galeriaAnterior"),next=$("galeriaProxima"),expand=$("galeriaAmpliar"),live=$("galeriaViva"),note=$("galeriaNota");
+  const dialog=$("memoriaDialog"),frame=$("memoriaMoldura"),title=$("memoriaDialogTitulo"),caption=$("memoriaDialogLegenda"),alt=$("memoriaDialogAlt"),close=$("memoriaFechar"),dialogPrev=$("memoriaAnterior"),dialogNext=$("memoriaProxima");
+  if(!track||!viewport||!dotsHost||!dialog||!frame)return;
+  const state={index:0,cards:[],dots:[],opener:null,drag:null,suppressClick:false};
+  const MARK="assets/images/memory-mark.svg";
+  const make=(tag,cls,text)=>{const el=document.createElement(tag);if(cls)el.className=cls;if(text!==undefined)el.textContent=text;return el;};
+  function placeholder(cls="memory-card__placeholder"){const p=make("div",cls);p.setAttribute("aria-hidden","true");const img=make("img");img.src=MARK;img.alt="";p.append(img,make("p","","Esta lembrança não pôde ser carregada."));return p;}
+  function buildCards(){const frag=document.createDocumentFragment();memories.forEach((m,i)=>{const card=make("button","memory-card");card.type="button";card.dataset.index=String(i);card.setAttribute("aria-label",`Abrir fotografia: ${m.label}. ${m.caption}`);const f=make("span","memory-card__frame");f.setAttribute("aria-hidden","true");const img=make("img","memory-card__image");img.loading=i<2?"eager":"lazy";img.decoding="async";img.draggable=false;img.alt="";img.addEventListener("load",()=>card.classList.add("has-image"),{once:true});img.addEventListener("error",()=>{img.remove();card.classList.remove("has-image");},{once:true});f.append(img,placeholder());const meta=make("span","memory-card__meta");meta.append(make("span","memory-card__label",m.label),make("span","memory-card__caption",m.caption));card.append(f,meta);card.addEventListener("click",()=>{if(state.suppressClick){state.suppressClick=false;return;}openMemory(i,card);});card.addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();openMemory(i,card);}});state.cards.push(card);frag.append(card);});track.append(frag);}
+  function buildDots(){const f=document.createDocumentFragment();memories.forEach((m,i)=>{const b=make("button","gallery__dot");b.type="button";b.setAttribute("aria-label",`Ir para ${m.label}`);b.setAttribute("aria-pressed","false");b.title=m.label;b.addEventListener("click",()=>goTo(i));state.dots.push(b);f.append(b);});dotsHost.append(f);}
+  function move(animate=true){if(!state.cards.length)return;if(!animate){track.style.transition="none";}const first=state.cards[0].offsetLeft;const left=state.cards[state.index].offsetLeft-first;track.style.transform=`translate3d(${-left}px,0,0)`;if(!animate)requestAnimationFrame(()=>{track.style.transition="";});}
+  function update(){state.dots.forEach((d,i)=>d.setAttribute("aria-pressed",String(i===state.index)));if(prev)prev.disabled=state.index===0;if(next)next.disabled=state.index===memories.length-1;if(live)live.textContent=`Memória ${state.index+1} de ${memories.length}: ${memories[state.index].label}.`}
+  function goTo(i,animate=true){state.index=Math.max(0,Math.min(memories.length-1,i));move(animate);update();}
+  function showPlaceholder(){const p=placeholder("memory-dialog__placeholder");p.removeAttribute("aria-hidden");frame.replaceChildren(p);}
+  function renderDialog(i){const m=memories[i];if(!m)return;frame.replaceChildren();const image=make("img");image.src=m.src;image.alt=m.alt||m.label;image.decoding="async";image.addEventListener("error",showPlaceholder,{once:true});frame.append(image);if(title)title.textContent=m.label||"Uma lembrança";if(caption)caption.textContent=m.caption||"";if(alt)alt.textContent=m.alt||"";if(dialogPrev)dialogPrev.disabled=i===0;if(dialogNext)dialogNext.disabled=i===memories.length-1;}
+  function openMemory(i,opener){goTo(i);state.opener=opener||state.cards[i];renderDialog(i);const helper=window.LIRIOS_DIALOG;if(helper)helper.openDialog(dialog,state.opener);else if(typeof dialog.showModal==="function")dialog.showModal();else dialog.setAttribute("open","");}
+  function closeMemory(){const helper=window.LIRIOS_DIALOG;if(helper)helper.closeDialog(dialog);else if(typeof dialog.close==="function")dialog.close();else dialog.removeAttribute("open");}
+  if(prev)prev.addEventListener("click",()=>goTo(state.index-1));if(next)next.addEventListener("click",()=>goTo(state.index+1));if(expand)expand.addEventListener("click",()=>openMemory(state.index,state.cards[state.index]));
+  viewport.addEventListener("keydown",e=>{if(e.key==="ArrowRight"){e.preventDefault();goTo(state.index+1);}else if(e.key==="ArrowLeft"){e.preventDefault();goTo(state.index-1);}else if(e.key==="Home"){e.preventDefault();goTo(0);}else if(e.key==="End"){e.preventDefault();goTo(memories.length-1);}});
+  viewport.addEventListener("pointerdown",e=>{if(e.button!==0)return;state.drag={x:e.clientX,y:e.clientY};state.suppressClick=false;});
+  viewport.addEventListener("pointerup",e=>{if(!state.drag)return;const dx=e.clientX-state.drag.x,dy=e.clientY-state.drag.y;state.drag=null;if(Math.abs(dx)<48||Math.abs(dx)<Math.abs(dy)*1.2)return;state.suppressClick=true;goTo(state.index+(dx<0?1:-1));setTimeout(()=>{state.suppressClick=false;},120);});
+  viewport.addEventListener("pointercancel",()=>{state.drag=null;});
+  if(close)close.addEventListener("click",closeMemory);dialog.addEventListener("click",e=>{if(e.target===dialog)closeMemory();});dialog.addEventListener("close",()=>{if(state.opener&&state.opener.isConnected)state.opener.focus();});
+  dialog.addEventListener("keydown",e=>{if(e.key==="ArrowRight"&&!dialogNext?.disabled){e.preventDefault();goTo(state.index+1);renderDialog(state.index);}else if(e.key==="ArrowLeft"&&!dialogPrev?.disabled){e.preventDefault();goTo(state.index-1);renderDialog(state.index);}});
+  if(dialogPrev)dialogPrev.addEventListener("click",()=>{goTo(state.index-1);renderDialog(state.index);});if(dialogNext)dialogNext.addEventListener("click",()=>{goTo(state.index+1);renderDialog(state.index);});
+  function loadManifest(){return fetch("assets/data/galeria-manifest.json",{cache:"no-cache"}).then(r=>r.ok?r.json():null).catch(()=>null);}
+  buildCards();buildDots();root.dataset.state="loading";goTo(0,false);
+  loadManifest().then(data=>{const files=new Set(data&&Array.isArray(data.fotos)?data.fotos:memories.map(m=>m.src.split("/").pop()));let missing=0;memories.forEach((m,i)=>{const card=state.cards[i],img=card.querySelector(".memory-card__image"),file=m.src.split("/").pop();if(files.has(file)){img.src=m.src;}else{missing++;img.remove();}});root.dataset.state="ready";move(false);if(missing&&note){note.textContent="Algumas fotografias ainda não estão listadas no manifesto da galeria.";note.hidden=false;}});
+  window.addEventListener("resize",()=>move(false),{passive:true});
 })();

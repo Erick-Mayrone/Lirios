@@ -1,0 +1,13 @@
+PUBLICAR O PACOTE LÍRIOS
+
+1. Extraia `liros.zip` no computador.
+2. Abra o repositório existente: https://github.com/Erick-Mayrone/Lirios
+3. Entre na página Code e escolha Add file > Upload files.
+4. Abra a pasta extraída e envie TODO o conteúdo dela, não a pasta que contém tudo.
+5. Confirme que `index.html` aparece diretamente na raiz do repositório, no mesmo nível de `assets`.
+6. Espere o carregamento dos arquivos e clique em Commit changes.
+7. Não é necessário apagar o repositório nem reconfigurar Pages: ele já está configurado para `main` e `/(root)`.
+
+Os arquivos novos substituem os mesmos caminhos antigos. Alguns arquivos antigos que não são mais usados podem continuar no repositório sem aparecer no site; o novo `index.html` não os carrega.
+
+Para editar nomes e legendas posteriormente: abra `index.html` e procure `window.LIRIOS_MEMORIES`.
