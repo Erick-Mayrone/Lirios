@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="1250" viewBox="0 0 1000 1250">
+<defs>
+ <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#1b3325"/><stop offset="1" stop-color="#08140d"/></linearGradient>
+ <radialGradient id="glow"><stop stop-color="#a9b89a" stop-opacity=".20"/><stop offset="1" stop-color="#a9b89a" stop-opacity="0"/></radialGradient>
+</defs>
+<rect width="1000" height="1250" fill="url(#bg)"/>
+<circle cx="500" cy="510" r="390" fill="url(#glow)"/>
+<rect x="48" y="48" width="904" height="1154" rx="28" fill="none" stroke="#d8c9a6" stroke-opacity=".48" stroke-width="3"/>
+<path d="M500 175c-38 70-92 82-138 48 11 68 79 101 138 46 59 55 127 22 138-46-46 34-100 22-138-48Z" fill="none" stroke="#c9b994" stroke-opacity=".75" stroke-width="4"/>
+<path d="M500 270c-40 55-83 55-115 24 4 60 52 93 115 61 63 32 111-1 115-61-32 31-75 31-115-24Z" fill="none" stroke="#c9b994" stroke-opacity=".75" stroke-width="4"/>
+<path d="M500 365c-25 32-27 61 0 88 27-27 25-56 0-88Z" fill="none" stroke="#d8c9a6" stroke-width="4"/>
+<text x="500" y="690" fill="#d8c9a6" font-family="Georgia,serif" font-size="34" letter-spacing="8" text-anchor="middle">UMA LEMBRANÇA</text>
+<text x="500" y="775" fill="#f3f0e6" font-family="Georgia,serif" font-size="70" text-anchor="middle">O vestido rosa</text>
+<path d="M300 820H700" stroke="#d8c9a6" stroke-opacity=".5" stroke-width="2"/>
+<text x="500" y="895" fill="#d2d0c4" font-family="Georgia,serif" font-style="italic" font-size="36" text-anchor="middle">A fotografia original ainda</text>
+<text x="500" y="945" fill="#d2d0c4" font-family="Georgia,serif" font-style="italic" font-size="36" text-anchor="middle">precisa ser adicionada.</text>
+<text x="500" y="1100" fill="#aab69a" font-family="Georgia,serif" font-size="30" text-anchor="middle">✧  Entre Lírios  ✧</text>
+</svg>

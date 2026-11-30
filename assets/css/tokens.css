@@ -1,0 +1,49 @@
+/* Design tokens — Lílios Nova Geração */
+:root {
+  color-scheme: dark;
+
+  /* Superfícies */
+  --ink-950: #040a07;
+  --ink-900: #07120c;
+  --ink-850: #0a1710;
+  --ink-800: #0e1d14;
+  --ink-700: #15291d;
+  --ink-600: #1d3526;
+
+  /* Tons florais */
+  --ivory-50: #fcf9ef;
+  --ivory-100: #f2eddd;
+  --ivory-200: #ded9c7;
+  --sage-200: #d3ddc9;
+  --sage-300: #b6c5a9;
+  --sage-400: #93a887;
+  --sage-500: #6f8465;
+  --champagne-200: #e5d5b3;
+  --champagne-300: #d4bf96;
+  --champagne-500: #a68c5f;
+
+  /* Linhas e sombras */
+  --line: rgba(232, 224, 198, 0.13);
+  --line-medium: rgba(232, 224, 198, 0.22);
+  --line-gold: rgba(212, 191, 150, 0.42);
+  --shadow-card: 0 24px 70px rgba(0, 0, 0, 0.28);
+  --shadow-soft: 0 12px 36px rgba(0, 0, 0, 0.22);
+  --shadow-deep: 0 40px 100px rgba(0, 0, 0, 0.42);
+
+  /* Tipografia */
+  --font-serif: "Iowan Old Style", "Palatino Linotype", "Book Antiqua", Georgia, serif;
+  --font-sans: "Avenir Next", "Segoe UI", Inter, system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+
+  /* Ritmo e forma */
+  --shell: 1320px;
+  --measure: 66ch;
+  --radius-sm: 12px;
+  --radius: 20px;
+  --radius-lg: 28px;
+  --gap: clamp(20px, 3vw, 44px);
+  --section-space: clamp(80px, 10vw, 150px);
+  --ease-out: cubic-bezier(0.2, 0.72, 0.2, 1);
+  --ease-soft: cubic-bezier(0.4, 0, 0.2, 1);
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+}
