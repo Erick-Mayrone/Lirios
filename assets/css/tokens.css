@@ -1,16 +1,27 @@
-/* Tokens visuais — Lírios para o meu delírio */
 :root {
-  color-scheme: dark;
-  --ink-950:#040a07; --ink-900:#07120c; --ink-850:#0a1710; --ink-800:#0e1d14;
-  --ink-700:#15291d; --ink-600:#1d3526;
-  --ivory-50:#fcf9ef; --ivory-100:#f2eddd; --ivory-200:#ded9c7;
-  --sage-200:#d3ddc9; --sage-300:#b6c5a9; --sage-400:#93a887; --sage-500:#6f8465;
-  --champagne-200:#e5d5b3; --champagne-300:#d4bf96; --champagne-500:#a68c5f;
-  --line:rgba(232,224,198,.13); --line-medium:rgba(232,224,198,.22); --line-gold:rgba(212,191,150,.42);
-  --shadow-card:0 24px 70px rgba(0,0,0,.28); --shadow-soft:0 12px 36px rgba(0,0,0,.22); --shadow-deep:0 40px 100px rgba(0,0,0,.5);
-  --font-serif:"Iowan Old Style","Palatino Linotype","Book Antiqua",Georgia,serif;
-  --font-sans:"Avenir Next","Segoe UI",Inter,system-ui,-apple-system,BlinkMacSystemFont,sans-serif;
-  --shell:1320px; --measure:66ch; --radius-sm:12px; --radius:20px; --radius-lg:28px;
-  --section-space:clamp(76px,9vw,136px); --ease-out:cubic-bezier(.2,.72,.2,1);
-  --safe-top:env(safe-area-inset-top,0px); --safe-bottom:env(safe-area-inset-bottom,0px);
+  color-scheme: light;
+  --forest-950: #071b14;
+  --forest-900: #0a2119;
+  --forest-800: #12382a;
+  --forest-700: #1c4b38;
+  --moss: #687b5d;
+  --sage: #aab79a;
+  --sage-pale: #dfe6d7;
+  --paper: #f7f3e9;
+  --paper-warm: #eee6d7;
+  --ivory: #fffdf7;
+  --ink: #17251d;
+  --muted: #687267;
+  --gold: #c2a36c;
+  --gold-light: #e6d5b1;
+  --line: rgba(29, 58, 42, .14);
+  --line-light: rgba(248, 242, 222, .28);
+  --shadow-soft: 0 18px 55px rgba(9, 31, 21, .12);
+  --shadow-deep: 0 36px 110px rgba(2, 16, 10, .32);
+  --serif: "Iowan Old Style", "Palatino Linotype", "Book Antiqua", Georgia, serif;
+  --sans: "Avenir Next", "Segoe UI", Inter, system-ui, sans-serif;
+  --ease: cubic-bezier(.2, .72, .2, 1);
+  --shell: 1240px;
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
 }

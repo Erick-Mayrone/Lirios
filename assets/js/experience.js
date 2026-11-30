@@ -1,17 +1,100 @@
 (() => {
   "use strict";
-  const $=(s,root=document)=>root.querySelector(s), $$=(s,root=document)=>Array.from(root.querySelectorAll(s));
-  const reduceMotion=window.matchMedia("(prefers-reduced-motion: reduce)");
-  const opening=$("#abertura"), enterButton=$("#entrar"), site=$("#conteudo"), progressBar=$("#progressBar"), video=$("#memoryVideo"), letterButton=$("#abrirCarta"), letterDialog=$("#cartaDialog");
-  let entered=false;
-  function enterExperience(){if(entered||!opening||!site)return;entered=true;document.documentElement.classList.add("is-entered");opening.classList.add("is-leaving");site.classList.add("is-visible");site.removeAttribute("aria-hidden");site.removeAttribute("inert");site.inert=false;if(video&&video.dataset.src&&!video.src){video.src=video.dataset.src;video.loading="eager";}const finish=()=>{opening.hidden=true;window.scrollTo({top:0,behavior:"auto"});updateProgress();site.focus({preventScroll:true});};if(reduceMotion.matches)finish();else window.setTimeout(finish,820);}
-  if(enterButton)enterButton.addEventListener("click",enterExperience);
-  let ticking=false;function updateProgress(){if(!progressBar)return;const s=document.documentElement.scrollHeight-window.innerHeight;progressBar.style.transform=`scaleX(${s>0?Math.min(1,Math.max(0,window.scrollY/s)):0})`;}
-  window.addEventListener("scroll",()=>{if(ticking)return;ticking=true;window.requestAnimationFrame(()=>{updateProgress();ticking=false;});},{passive:true});window.addEventListener("resize",updateProgress,{passive:true});updateProgress();
-  const revealItems=$$("[data-reveal]");if(reduceMotion.matches||!("IntersectionObserver" in window))revealItems.forEach(x=>x.classList.add("is-revealed"));else{const observer=new IntersectionObserver((entries,obs)=>entries.forEach(e=>{if(e.isIntersecting){e.target.classList.add("is-revealed");obs.unobserve(e.target);}}),{rootMargin:"0px 0px -8% 0px",threshold:.08});revealItems.forEach(x=>observer.observe(x));}
-  const navLinks=$$(".topbar nav a"),sections=$$("#historia,#lembrancas,#musica,#encerro");if("IntersectionObserver" in window){const navObserver=new IntersectionObserver(entries=>entries.forEach(e=>{if(!e.isIntersecting)return;navLinks.forEach(a=>{if(a.getAttribute("href")===`#${e.target.id}`)a.setAttribute("aria-current","true");else a.removeAttribute("aria-current");});}),{rootMargin:"-32% 0px -56% 0px"});sections.forEach(s=>navObserver.observe(s));}
-  function openDialog(dialog,opener){if(!dialog)return;dialog.dataset.openerId=opener&&opener.id?opener.id:"";if(typeof dialog.showModal==="function")dialog.showModal();else dialog.setAttribute("open","");}
-  function closeDialog(dialog){if(!dialog)return;if(typeof dialog.close==="function")dialog.close();else dialog.removeAttribute("open");}
-  if(letterButton&&letterDialog){letterButton.addEventListener("click",()=>openDialog(letterDialog,letterButton));$$("[data-fechar-carta]",letterDialog).forEach(b=>b.addEventListener("click",()=>closeDialog(letterDialog)));letterDialog.addEventListener("click",e=>{if(e.target===letterDialog)closeDialog(letterDialog);});letterDialog.addEventListener("close",()=>{const op=document.getElementById(letterDialog.dataset.openerId||"");if(op)op.focus();});}
-  window.LIRIOS_DIALOG={openDialog,closeDialog,reduceMotion};
+
+  const entry = document.getElementById("entry");
+  const preloader = document.getElementById("preloader");
+  const enterButton = document.getElementById("enterExperience");
+  const experience = document.getElementById("experience");
+  const progress = document.getElementById("readingProgress");
+  const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+  let entered = false;
+
+  function revealEntry() {
+    if (preloader) preloader.classList.add("is-done");
+    if (entry) entry.classList.add("is-ready");
+  }
+
+  if (document.readyState === "complete") {
+    requestAnimationFrame(revealEntry);
+  } else {
+    window.addEventListener("load", revealEntry, { once: true });
+  }
+  // Never leave the loading veil on screen if a third-party resource stalls.
+  window.setTimeout(revealEntry, 5000);
+
+  function openExperience() {
+    if (entered || !entry || !experience) return;
+    entered = true;
+    entry.classList.add("is-leaving");
+    experience.inert = false;
+    experience.removeAttribute("inert");
+    experience.removeAttribute("aria-hidden");
+    experience.classList.add("is-open");
+    document.querySelector(".reading-progress")?.classList.add("is-visible");
+    const video = experience.querySelector(".video-section iframe[data-src]");
+    if (video && !video.src) {
+      video.src = video.dataset.src;
+      video.loading = "eager";
+    }
+    if (video) video.loading = "eager";
+    document.body.classList.add("has-entered");
+
+    const finish = () => {
+      entry.hidden = true;
+      window.scrollTo({ top: 0, behavior: "auto" });
+      updateProgress();
+      const first = document.querySelector(".video-section");
+      if (first && reduceMotion.matches) first.classList.add("is-visible");
+    };
+    if (reduceMotion.matches) finish();
+    else window.setTimeout(finish, 820);
+  }
+
+  if (enterButton) enterButton.addEventListener("click", openExperience);
+
+  let scrollQueued = false;
+  function updateProgress() {
+    if (!progress) return;
+    const max = document.documentElement.scrollHeight - window.innerHeight;
+    const ratio = max > 0 ? Math.min(1, Math.max(0, window.scrollY / max)) : 0;
+    progress.style.transform = `scaleX(${ratio})`;
+  }
+  window.addEventListener("scroll", () => {
+    if (scrollQueued) return;
+    scrollQueued = true;
+    requestAnimationFrame(() => {
+      updateProgress();
+      scrollQueued = false;
+    });
+  }, { passive: true });
+  window.addEventListener("resize", updateProgress, { passive: true });
+
+  const revealItems = [...document.querySelectorAll(".section-reveal")];
+  if (reduceMotion.matches || !("IntersectionObserver" in window)) {
+    revealItems.forEach(item => item.classList.add("is-visible"));
+  } else {
+    const observer = new IntersectionObserver((entries, currentObserver) => {
+      entries.forEach(entry => {
+        if (!entry.isIntersecting) return;
+        entry.target.classList.add("is-visible");
+        currentObserver.unobserve(entry.target);
+      });
+    }, { threshold: 0.08, rootMargin: "0px 0px -7% 0px" });
+    revealItems.forEach(item => observer.observe(item));
+  }
+
+  const letterDialog = document.getElementById("letterDialog");
+  const openLetter = document.getElementById("openLetter");
+  const closeLetter = document.getElementById("closeLetter");
+  if (letterDialog && openLetter) {
+    openLetter.addEventListener("click", () => {
+      if (typeof letterDialog.showModal === "function") letterDialog.showModal();
+    });
+    closeLetter?.addEventListener("click", () => letterDialog.close());
+    letterDialog.addEventListener("click", event => {
+      if (event.target === letterDialog) letterDialog.close();
+    });
+  }
+
+
 })();

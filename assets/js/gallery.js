@@ -1,34 +1,76 @@
 (() => {
   "use strict";
-  const memories=Array.isArray(window.LIRIOS_MEMORIES)?window.LIRIOS_MEMORIES:[];
-  const $=id=>document.getElementById(id), root=$("galeria");
-  if(!root||!memories.length)return;
-  const track=$("galeriaFaixa"),viewport=$("galeriaViewport"),dotsHost=$("galeriaPontos"),prev=$("galeriaAnterior"),next=$("galeriaProxima"),expand=$("galeriaAmpliar"),live=$("galeriaViva"),note=$("galeriaNota");
-  const dialog=$("memoriaDialog"),frame=$("memoriaMoldura"),title=$("memoriaDialogTitulo"),caption=$("memoriaDialogLegenda"),alt=$("memoriaDialogAlt"),close=$("memoriaFechar"),dialogPrev=$("memoriaAnterior"),dialogNext=$("memoriaProxima");
-  if(!track||!viewport||!dotsHost||!dialog||!frame)return;
-  const state={index:0,cards:[],dots:[],opener:null,drag:null,suppressClick:false};
-  const MARK="assets/images/memory-mark.svg";
-  const make=(tag,cls,text)=>{const el=document.createElement(tag);if(cls)el.className=cls;if(text!==undefined)el.textContent=text;return el;};
-  function placeholder(cls="memory-card__placeholder"){const p=make("div",cls);p.setAttribute("aria-hidden","true");const img=make("img");img.src=MARK;img.alt="";p.append(img,make("p","","Esta lembrança não pôde ser carregada."));return p;}
-  function buildCards(){const frag=document.createDocumentFragment();memories.forEach((m,i)=>{const card=make("button","memory-card");card.type="button";card.dataset.index=String(i);card.setAttribute("aria-label",`Abrir fotografia: ${m.label}. ${m.caption}`);const f=make("span","memory-card__frame");f.setAttribute("aria-hidden","true");const img=make("img","memory-card__image");img.loading=i<2?"eager":"lazy";img.decoding="async";img.draggable=false;img.alt="";img.addEventListener("load",()=>card.classList.add("has-image"),{once:true});img.addEventListener("error",()=>{img.remove();card.classList.remove("has-image");},{once:true});f.append(img,placeholder());const meta=make("span","memory-card__meta");meta.append(make("span","memory-card__label",m.label),make("span","memory-card__caption",m.caption));card.append(f,meta);card.addEventListener("click",()=>{if(state.suppressClick){state.suppressClick=false;return;}openMemory(i,card);});card.addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();openMemory(i,card);}});state.cards.push(card);frag.append(card);});track.append(frag);}
-  function buildDots(){const f=document.createDocumentFragment();memories.forEach((m,i)=>{const b=make("button","gallery__dot");b.type="button";b.setAttribute("aria-label",`Ir para ${m.label}`);b.setAttribute("aria-pressed","false");b.title=m.label;b.addEventListener("click",()=>goTo(i));state.dots.push(b);f.append(b);});dotsHost.append(f);}
-  function move(animate=true){if(!state.cards.length)return;if(!animate){track.style.transition="none";}const first=state.cards[0].offsetLeft;const left=state.cards[state.index].offsetLeft-first;track.style.transform=`translate3d(${-left}px,0,0)`;if(!animate)requestAnimationFrame(()=>{track.style.transition="";});}
-  function update(){state.dots.forEach((d,i)=>d.setAttribute("aria-pressed",String(i===state.index)));if(prev)prev.disabled=state.index===0;if(next)next.disabled=state.index===memories.length-1;if(live)live.textContent=`Memória ${state.index+1} de ${memories.length}: ${memories[state.index].label}.`}
-  function goTo(i,animate=true){state.index=Math.max(0,Math.min(memories.length-1,i));move(animate);update();}
-  function showPlaceholder(){const p=placeholder("memory-dialog__placeholder");p.removeAttribute("aria-hidden");frame.replaceChildren(p);}
-  function renderDialog(i){const m=memories[i];if(!m)return;frame.replaceChildren();const image=make("img");image.src=m.src;image.alt=m.alt||m.label;image.decoding="async";image.addEventListener("error",showPlaceholder,{once:true});frame.append(image);if(title)title.textContent=m.label||"Uma lembrança";if(caption)caption.textContent=m.caption||"";if(alt)alt.textContent=m.alt||"";if(dialogPrev)dialogPrev.disabled=i===0;if(dialogNext)dialogNext.disabled=i===memories.length-1;}
-  function openMemory(i,opener){goTo(i);state.opener=opener||state.cards[i];renderDialog(i);const helper=window.LIRIOS_DIALOG;if(helper)helper.openDialog(dialog,state.opener);else if(typeof dialog.showModal==="function")dialog.showModal();else dialog.setAttribute("open","");}
-  function closeMemory(){const helper=window.LIRIOS_DIALOG;if(helper)helper.closeDialog(dialog);else if(typeof dialog.close==="function")dialog.close();else dialog.removeAttribute("open");}
-  if(prev)prev.addEventListener("click",()=>goTo(state.index-1));if(next)next.addEventListener("click",()=>goTo(state.index+1));if(expand)expand.addEventListener("click",()=>openMemory(state.index,state.cards[state.index]));
-  viewport.addEventListener("keydown",e=>{if(e.key==="ArrowRight"){e.preventDefault();goTo(state.index+1);}else if(e.key==="ArrowLeft"){e.preventDefault();goTo(state.index-1);}else if(e.key==="Home"){e.preventDefault();goTo(0);}else if(e.key==="End"){e.preventDefault();goTo(memories.length-1);}});
-  viewport.addEventListener("pointerdown",e=>{if(e.button!==0)return;state.drag={x:e.clientX,y:e.clientY};state.suppressClick=false;});
-  viewport.addEventListener("pointerup",e=>{if(!state.drag)return;const dx=e.clientX-state.drag.x,dy=e.clientY-state.drag.y;state.drag=null;if(Math.abs(dx)<48||Math.abs(dx)<Math.abs(dy)*1.2)return;state.suppressClick=true;goTo(state.index+(dx<0?1:-1));setTimeout(()=>{state.suppressClick=false;},120);});
-  viewport.addEventListener("pointercancel",()=>{state.drag=null;});
-  if(close)close.addEventListener("click",closeMemory);dialog.addEventListener("click",e=>{if(e.target===dialog)closeMemory();});dialog.addEventListener("close",()=>{if(state.opener&&state.opener.isConnected)state.opener.focus();});
-  dialog.addEventListener("keydown",e=>{if(e.key==="ArrowRight"&&!dialogNext?.disabled){e.preventDefault();goTo(state.index+1);renderDialog(state.index);}else if(e.key==="ArrowLeft"&&!dialogPrev?.disabled){e.preventDefault();goTo(state.index-1);renderDialog(state.index);}});
-  if(dialogPrev)dialogPrev.addEventListener("click",()=>{goTo(state.index-1);renderDialog(state.index);});if(dialogNext)dialogNext.addEventListener("click",()=>{goTo(state.index+1);renderDialog(state.index);});
-  function loadManifest(){return fetch("assets/data/galeria-manifest.json",{cache:"no-cache"}).then(r=>r.ok?r.json():null).catch(()=>null);}
-  buildCards();buildDots();root.dataset.state="loading";goTo(0,false);
-  loadManifest().then(data=>{const files=new Set(data&&Array.isArray(data.fotos)?data.fotos:memories.map(m=>m.src.split("/").pop()));let missing=0;memories.forEach((m,i)=>{const card=state.cards[i],img=card.querySelector(".memory-card__image"),file=m.src.split("/").pop();if(files.has(file)){img.src=m.src;}else{missing++;img.remove();}});root.dataset.state="ready";move(false);if(missing&&note){note.textContent="Algumas fotografias ainda não estão listadas no manifesto da galeria.";note.hidden=false;}});
-  window.addEventListener("resize",()=>move(false),{passive:true});
+
+  const cards = [...document.querySelectorAll("[data-memory]")];
+  const dialog = document.getElementById("memoryDialog");
+  const image = document.getElementById("dialogImage");
+  const title = document.getElementById("dialogTitle");
+  const text = document.getElementById("dialogText");
+  const closeButton = document.getElementById("closeMemory");
+  const previousButton = document.getElementById("previousMemory");
+  const nextButton = document.getElementById("nextMemory");
+  if (!cards.length || !dialog || !image || !title || !text) return;
+
+  let current = 0;
+  let opener = null;
+  let pointerStart = null;
+
+  function render(index) {
+    current = (index + cards.length) % cards.length;
+    const card = cards[current];
+    const cardImage = card.querySelector("img");
+    const cardTitle = card.querySelector(".memory-card__title");
+    const cardText = card.querySelector(".memory-card__text");
+    if (!cardImage || !cardTitle || !cardText) return;
+    image.src = cardImage.currentSrc || cardImage.src;
+    image.alt = cardImage.alt;
+    title.textContent = cardTitle.textContent.trim();
+    text.textContent = cardText.textContent.trim();
+    image.alt = cardImage.alt;
+  }
+
+  function open(index, source) {
+    opener = source || cards[index];
+    render(index);
+    if (typeof dialog.showModal === "function") dialog.showModal();
+  }
+
+  function close() {
+    if (dialog.open) dialog.close();
+  }
+
+  cards.forEach((card, index) => card.addEventListener("click", () => open(index, card)));
+  closeButton?.addEventListener("click", close);
+  previousButton?.addEventListener("click", () => render(current - 1));
+  nextButton?.addEventListener("click", () => render(current + 1));
+  dialog.addEventListener("click", event => {
+    if (event.target === dialog) close();
+  });
+  dialog.addEventListener("close", () => {
+    if (opener && opener.isConnected) opener.focus({ preventScroll: true });
+  });
+  dialog.addEventListener("keydown", event => {
+    if (event.key === "ArrowLeft") {
+      event.preventDefault();
+      render(current - 1);
+    } else if (event.key === "ArrowRight") {
+      event.preventDefault();
+      render(current + 1);
+    }
+  });
+
+  // Touch and pointer swipe support in the full-screen viewer.
+  dialog.addEventListener("pointerdown", event => {
+    if (event.pointerType === "mouse" && event.button !== 0) return;
+    pointerStart = { x: event.clientX, y: event.clientY };
+  });
+  dialog.addEventListener("pointerup", event => {
+    if (!pointerStart) return;
+    const dx = event.clientX - pointerStart.x;
+    const dy = event.clientY - pointerStart.y;
+    pointerStart = null;
+    if (Math.abs(dx) < 55 || Math.abs(dx) < Math.abs(dy) * 1.2) return;
+    render(current + (dx < 0 ? 1 : -1));
+  });
+  dialog.addEventListener("pointercancel", () => { pointerStart = null; });
 })();
